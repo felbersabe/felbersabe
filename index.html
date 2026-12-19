@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jemfel Kurt Bersabe — BSIT Student Builder &amp; 3D Bento Portfolio</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Space Grotesk & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js for Interactive 3D WebGL Sculpture -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Plus Jakarta Sans', 'sans-serif'],
+              display: ['Space Grotesk', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
+          },
+        },
+      };
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-canvas: #09090b;
+      --bg-bento: #111114;
+      --border-hairline: rgba(255, 255, 255, 0.09);
+      --accent-main: #f59e0b;
+      --accent-sub: #a3e635;
+      --spotlight: rgba(245, 158, 11, 0.15);
+    }
+
+    body[data-palette="lime"] {
+      --accent-main: #a3e635;
+      --accent-sub: #34d399;
+      --spotlight: rgba(163, 230, 53, 0.15);
+    }
+
+    body[data-palette="coral"] {
+      --accent-main: #fb7185;
+      --accent-sub: #f59e0b;
+      --spotlight: rgba(251, 113, 133, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #e4e4e7;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ===================================================================== */
+    /* ROCK-SOLID NATIVE BENTO GRID SYSTEM (Works even offline / no CDN lag) */
+    /* ===================================================================== */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 1rem;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .bento-grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 1.125rem;
+      }
+      .bento-span-12 { grid-column: span 12 / span 12; }
+      .bento-span-8  { grid-column: span 8 / span 8; }
+      .bento-span-7  { grid-column: span 7 / span 7; }
+      .bento-span-6  { grid-column: span 6 / span 6; }
+      .bento-span-5  { grid-column: span 5 / span 5; }
+      .bento-span-4  { grid-column: span 4 / span 4; }
+      .bento-span-3  { grid-column: span 3 / span 3; }
+    }
+
+    /* Editorial Bento Card */
+    .bento-card {
+      background: linear-gradient(180deg, rgba(22, 22, 26, 0.94) 0%, rgba(13, 13, 16, 0.98) 100%);
+      border: 1px solid var(--border-hairline);
+      border-radius: 1.5rem;
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+      transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bento-card:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* 3D Perspective Tilt */
+    .tilt-surface {
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.18s ease-out, border-color 0.25s ease;
+    }
+
+    .spotlight-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(circle at 50% 50%, var(--spotlight), transparent 65%);
+      z-index: 2;
+    }
+
+    .tilt-surface:hover .spotlight-layer {
+      opacity: 1;
+    }
+
+    /* Dynamic Accent Utilities */
+    .text-accent { color: var(--accent-main); }
+    .border-accent { border-color: var(--accent-main) !important; }
+    .bg-accent-soft { background-color: color-mix(in srgb, var(--accent-main) 14%, transparent); }
+    .btn-primary-accent {
+      background-color: var(--accent-main);
+      color: #09090b;
+      font-weight: 700;
+    }
+    .btn-primary-accent:hover {
+      filter: brightness(1.08);
+    }
+
+    /* ===================================================================== */
+    /* 3D CAROUSEL STAGE                                                     */
+    /* ===================================================================== */
+    .carousel-3d-stage {
+      perspective: 1200px;
+      overflow: hidden;
+      position: relative;
+      height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .carousel-3d-ring {
+      position: relative;
+      width: 230px;
+      height: 290px;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .carousel-3d-item {
+      position: absolute;
+      inset: 0;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #141418;
+      cursor: pointer;
+      backface-visibility: hidden;
+      transition: opacity 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease;
+    }
+
+    /* Photo Backdrop + Real Image Overlay */
+    .photo-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #121216;
+    }
+
+    .photo-backdrop {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1rem;
+      z-index: 1;
+    }
+
+    .photo-real-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 2;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .bento-card:hover .photo-real-img {
+      transform: scale(1.04);
+    }
+
+    /* Dropzone Active Highlight */
+    .dropzone-active {
+      border-color: var(--accent-main) !important;
+      background: color-mix(in srgb, var(--accent-main) 10%, #111114) !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-main); }
+
+    /* Print Resume / CV Clean Layout */
+    @media print {
+      body { background: #ffffff !important; color: #111827 !important; }
+      header, #hero, #projects, #tour-journal, #recognition, #contact, footer, .no-print {
+        display: none !important;
+      }
+      #cv-resume { display: block !important; padding: 0 !important; margin: 0 !important; }
+      .bento-card {
+        background: #ffffff !important;
+        border: 1px solid #d4d4d8 !important;
+        box-shadow: none !important;
+        color: #18181b !important;
+      }
+      .text-white, .text-zinc-100, .text-zinc-200, .text-zinc-300, .text-zinc-400 {
+        color: #18181b !important;
+      }
+    }
+  </style>
+</head>
+<body data-palette="amber" class="antialiased selection:bg-amber-400/30 selection:text-amber-200">
+
+  <!-- ======================================================================= -->
+  <!-- FLOATING PILL NAVIGATION BAR                                            -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-4 z-40 px-4 sm:px-6 no-print">
+    <div class="max-w-5xl mx-auto h-14 px-4 rounded-full bg-[#111114]/90 backdrop-blur-xl border border-white/10 shadow-2xl flex items-center justify-between gap-3">
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0">
+        <div class="w-8 h-8 rounded-full btn-primary-accent flex items-center justify-center font-bold text-xs tracking-tight">
+          JB
+        </div>
+        <span class="font-bold text-sm tracking-tight text-white">
+          Jemfel<span class="text-accent">.</span>dev
+        </span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-1 text-xs font-medium text-zinc-400">
+        <a href="#hero" class="px-3 py-1.5 rounded-full hover:text-white hover:bg-white/5 transition-colors">Overview</a>
+        <a href="#cv-resume" class="px-3 py-1.5 rounded-full hover:text-white hover:bg-white/5 transition-colors">Student CV</a>
+        <a href="#projects" class="px-3 py-1.5 rounded-full hover:text-white hover:bg-white/5 transition-colors">Projects</a>
+        <a href="#tour-journal" class="px-3 py-1.5 rounded-full hover:text-white hover:bg-white/5 transition-colors">Cebu Gallery</a>
+        <a href="#recognition" class="px-3 py-1.5 rounded-full hover:text-white hover:bg-white/5 transition-colors">Recognition</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-white/10" title="Switch Accent Palette">
+          <button type="button" onclick="setPalette('amber')" aria-label="Amber Palette" class="w-3 h-3 rounded-full bg-[#f59e0b] hover:scale-125 transition-transform"></button>
+          <button type="button" onclick="setPalette('lime')" aria-label="Lime Palette" class="w-3 h-3 rounded-full bg-[#a3e635] hover:scale-125 transition-transform"></button>
+          <button type="button" onclick="setPalette('coral')" aria-label="Coral Palette" class="w-3 h-3 rounded-full bg-[#fb7185] hover:scale-125 transition-transform"></button>
+        </div>
+
+        <a href="#contact" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full btn-primary-accent text-xs transition-all">
+          <span>Connect</span>
+        </a>
+
+        <button type="button" id="mobile-menu-toggle" class="md:hidden px-3 py-1.5 rounded-full bg-zinc-900 border border-white/10 text-xs font-mono text-zinc-200">
+          MENU
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobile-nav-drawer" class="hidden md:hidden max-w-5xl mx-auto mt-2 p-3 rounded-2xl bg-[#111114]/95 backdrop-blur-xl border border-white/10 space-y-1 text-xs font-medium">
+      <a href="#hero" class="block px-3.5 py-2 rounded-xl hover:bg-white/5 text-zinc-200">01. Overview &amp; 3D Studio</a>
+      <a href="#cv-resume" class="block px-3.5 py-2 rounded-xl hover:bg-white/5 text-zinc-200">02. Student CV &amp; Resume</a>
+      <a href="#projects" class="block px-3.5 py-2 rounded-xl hover:bg-white/5 text-zinc-200">03. Student Builds &amp; Projects</a>
+      <a href="#tour-journal" class="block px-3.5 py-2 rounded-xl hover:bg-white/5 text-zinc-200">04. Cebu Tour Gallery</a>
+      <a href="#recognition" class="block px-3.5 py-2 rounded-xl hover:bg-white/5 text-zinc-200">05. Recognition &amp; Milestones</a>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN CONTAINER                                                          -->
+  <!-- ======================================================================= -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-24 space-y-24">
+
+    <!-- ===================================================================== -->
+    <!-- 01. HERO BENTO GRID + INTERACTIVE 3D MONOLITH                         -->
+    <!-- ===================================================================== -->
+    <section id="hero" class="bento-grid">
+      <!-- Intro Card (7 cols) -->
+      <div class="bento-span-7 bento-card p-7 sm:p-9 flex flex-col justify-between gap-8">
+        <div class="space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-white/10 text-xs font-mono text-zinc-300">
+            <span class="w-2 h-2 rounded-full bg-lime-400 animate-pulse"></span>
+            <span>BSIT Undergraduate • Davao City, PH</span>
+          </div>
+
+          <div class="space-y-3">
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.1]">
+              Jemfel Kurt<br />
+              <span class="text-accent">Rodriguez Bersabe</span>
+            </h1>
+            <p class="text-zinc-400 text-base sm:text-lg leading-relaxed max-w-xl">
+              Information Technology student at <span class="text-zinc-200 font-semibold">Holy Cross of Davao College</span> building Android apps, PHP/MySQL booking prototypes, and practical tools with my classmates.
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-5 pt-2">
+          <div class="flex flex-wrap items-center gap-3">
+            <a href="#tour-journal" class="px-5 py-2.5 rounded-full btn-primary-accent text-xs sm:text-sm inline-flex items-center gap-2 transition-all">
+              <span>Explore Cebu Gallery [16]</span>
+            </a>
+            <a href="#cv-resume" class="px-5 py-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all">
+              <span>Student CV &amp; Resume</span>
+            </a>
+          </div>
+
+          <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-zinc-500">
+            <span>BSIT 3RD YEAR • HCDC DAVAO</span>
+            <span id="ph-clock" class="text-zinc-400">DAVAO // 00:00 PHT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Viewport (5 cols) -->
+      <div class="bento-span-5 bento-card p-5 sm:p-6 flex flex-col justify-between gap-4">
+        <div class="flex items-center justify-between font-mono text-[11px]">
+          <span class="uppercase tracking-wider text-zinc-400">Interactive 3D Monolith</span>
+          <span class="text-zinc-500">DRAG TO ORBIT</span>
+        </div>
+
+        <div class="relative h-60 sm:h-64 rounded-2xl bg-[#09090b] border border-white/10 overflow-hidden">
+          <canvas id="monolith-3d-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between pointer-events-none font-mono text-[10px] text-zinc-500">
+            <span id="sculpture-label">FORM: KINETIC_TORUS</span>
+            <span>THREE.JS WEBGL</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
+          <button type="button" onclick="switchSculpture('torus')" id="mesh-torus" class="mesh-btn py-2 px-2 rounded-xl bg-accent-soft border border-accent text-accent font-semibold transition-all">
+            Torus Knot
+          </button>
+          <button type="button" onclick="switchSculpture('icosa')" id="mesh-icosa" class="mesh-btn py-2 px-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white transition-all">
+            Geodesic
+          </button>
+          <button type="button" onclick="switchSculpture('octa')" id="mesh-octa" class="mesh-btn py-2 px-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white transition-all">
+            Monolith
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Stats Bento Strip (4 x 3 cols) -->
+      <div class="bento-span-3 bento-card p-5">
+        <p class="font-mono text-[11px] text-zinc-500 uppercase">Campus</p>
+        <p class="font-bold text-white text-lg mt-0.5">HCDC BSIT</p>
+        <p class="text-xs text-zinc-400">3rd Year Student</p>
+      </div>
+
+      <div class="bento-span-3 bento-card p-5">
+        <p class="font-mono text-[11px] text-zinc-500 uppercase">Student Builds</p>
+        <p class="font-bold text-white text-lg mt-0.5">4+ Projects</p>
+        <p class="text-xs text-zinc-400">Web &amp; Android Apps</p>
+      </div>
+
+      <div class="bento-span-3 bento-card p-5">
+        <p class="font-mono text-[11px] text-zinc-500 uppercase">Tools &amp; Stack</p>
+        <p class="font-bold text-white text-lg mt-0.5">PHP • Kotlin</p>
+        <p class="text-xs text-zinc-400">MySQL &amp; Flask API</p>
+      </div>
+
+      <div class="bento-span-3 bento-card p-5">
+        <p class="font-mono text-[11px] text-zinc-500 uppercase">Field Archive</p>
+        <p class="font-bold text-white text-lg mt-0.5">Cebu Tour</p>
+        <p class="text-xs text-zinc-400">16 Field Captures</p>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 02. STUDENT CV & RESUME HUB                                           -->
+    <!-- ===================================================================== -->
+    <section id="cv-resume" class="scroll-mt-24">
+      <div class="bento-grid">
+        <!-- Left: Resume / CV Switcher (7 cols) -->
+        <div class="bento-span-7 bento-card p-6 sm:p-8 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <div>
+              <p class="font-mono text-xs uppercase tracking-widest text-accent mb-1">01 // Curriculum Vitae &amp; Resume</p>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Student Resume &amp; CV</h2>
+            </div>
+            <div class="flex items-center gap-2 no-print">
+              <button id="btnResumeTab" type="button" onclick="setDocMode('resume')" class="px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider btn-primary-accent transition">
+                Resume
+              </button>
+              <button id="btnCvTab" type="button" onclick="setDocMode('cv')" class="px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-700 transition">
+                Full CV
+              </button>
+              <button id="btnPrintDoc" type="button" onclick="window.print()" class="px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-amber-400/50 transition">
+                Print / PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Resume View -->
+          <div id="resumePanel" class="space-y-6 text-sm text-zinc-300">
+            <div class="border-b border-zinc-800/80 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-bold text-white">Jemfel Kurt Rodriguez Bersabe</h3>
+                <p class="font-mono text-xs text-zinc-400">BSIT Student • Android &amp; Web App Builder • Talomo, Davao City</p>
+              </div>
+              <p class="font-mono text-xs text-accent">STATUS: UNDERGRADUATE STUDENT</p>
+            </div>
+
+            <div>
+              <h4 class="font-mono text-xs uppercase tracking-widest text-zinc-400 mb-3">Hands-On &amp; Student Experience</h4>
+              <div class="space-y-3">
+                <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/70">
+                  <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+                    <span class="font-semibold text-white">Mobile &amp; Capstone Builder — Paddle Point 9400</span>
+                    <span class="font-mono text-xs text-accent">Student Build</span>
+                  </div>
+                  <p class="text-zinc-400 text-xs leading-relaxed">
+                    Built and tested booking workflows, court reservation screens, and relational database logic for a student project focused on local sports court scheduling.
+                  </p>
+                </div>
+
+                <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/70">
+                  <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+                    <span class="font-semibold text-white">App &amp; Prototype Creator — BarkadaBudget &amp; Inventory</span>
+                    <span class="font-mono text-xs text-zinc-400">Academic &amp; Personal</span>
+                  </div>
+                  <p class="text-zinc-400 text-xs leading-relaxed">
+                    Developed group-expense splitting and stock/dispatch tracking prototypes to solve everyday student trip splits and small-scale inventory workflows.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/70">
+                <h4 class="font-mono text-xs uppercase tracking-widest text-zinc-400 mb-1.5">Education</h4>
+                <p class="font-semibold text-white">BS in Information Technology (BSIT)</p>
+                <p class="text-xs text-zinc-400 mt-0.5">Holy Cross of Davao College (HCDC)</p>
+              </div>
+              <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/70">
+                <h4 class="font-mono text-xs uppercase tracking-widest text-zinc-400 mb-1.5">Core Tools</h4>
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                  Android Studio (Java/Kotlin), PHP 8 &amp; MySQL, Python Flask, JavaScript, Tailwind CSS, Git &amp; GitHub
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full CV View -->
+          <div id="cvPanel" class="hidden space-y-5 text-sm text-zinc-300">
+            <div class="border-b border-zinc-800/80 pb-4">
+              <p class="font-mono text-xs uppercase tracking-widest text-lime-400 mb-1">Extended Student Curriculum Vitae</p>
+              <h3 class="text-lg font-bold text-white">Academic Track, Practical Builds &amp; Field Exposure</h3>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/70 space-y-1">
+                <p class="font-semibold text-white">1. Paddle Point 9400 — Court Booking &amp; Admin System</p>
+                <p class="text-zinc-400 leading-relaxed">Designed user flows, slot conflict validation, and responsive screens during student project development and peer testing.</p>
+              </div>
+              <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/70 space-y-1">
+                <p class="font-semibold text-white">2. BarkadaBudget — Group Expense Splitter App</p>
+                <p class="text-zinc-400 leading-relaxed">Created a cost-splitting calculator and REST-backed ledger tailored for classmates, trips, and barkada outings.</p>
+              </div>
+              <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/70 space-y-1">
+                <p class="font-semibold text-white">3. Cebu Educational Tour &amp; Field Immersion</p>
+                <p class="text-zinc-400 leading-relaxed">Documented flight transit, cultural landmarks, and cohort coordination across Cebu with the HCDC BSIT delegation.</p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/70 text-xs">
+              <h4 class="font-mono text-xs uppercase tracking-widest text-zinc-400 mb-2">Licensure &amp; Campus Milestones</h4>
+              <ul class="list-disc list-inside space-y-1 text-zinc-300">
+                <li>LTO Theoretical Driving Exam Passed (Jan 2026)</li>
+                <li>Cross Blazers Cup Essay Writing Representative (HCDC)</li>
+                <li>Active BSIT Student Builder at Holy Cross of Davao College</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Technical Stack (5 cols) -->
+        <div class="bento-span-5 bento-card p-6 sm:p-8 flex flex-col justify-between space-y-6">
+          <div class="space-y-5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs text-zinc-300 uppercase">Technical Stack</span>
+              <span class="font-mono text-[10px] text-accent">STUDENT TOOLKIT</span>
+            </div>
+
+            <div id="skills-list" class="space-y-4"></div>
+          </div>
+
+          <div class="pt-4 border-t border-white/10 space-y-2.5">
+            <span class="font-mono text-[10px] text-zinc-500 uppercase">Ecosystem &amp; Tools</span>
+            <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">PHP 8</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">MySQL</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">JavaScript</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">Android Studio</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">Jetpack Compose</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">Python Flask</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">XAMPP</span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">Git &amp; GitHub</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 03. STUDENT PROJECTS BENTO SHOWCASE                                   -->
+    <!-- ===================================================================== -->
+    <section id="projects" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="font-mono text-xs text-accent uppercase tracking-wider">02 // Selected Student Builds</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white">Academic &amp; Personal Projects</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="setProjectCategory('all', this)" class="proj-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold btn-primary-accent">All [4]</button>
+          <button type="button" onclick="setProjectCategory('web', this)" class="proj-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white">Web Systems</button>
+          <button type="button" onclick="setProjectCategory('mobile', this)" class="proj-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white">Android Apps</button>
+        </div>
+      </div>
+
+      <div id="projects-bento-grid" class="bento-grid"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 04. CEBU EDUCATIONAL TOUR GALLERY (3D CAROUSEL + WORKING BENTO GRID)  -->
+    <!-- ===================================================================== -->
+    <section id="tour-journal" class="scroll-mt-24 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="font-mono text-xs text-accent uppercase tracking-wider">03 // Field Immersion Archive</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white">Cebu Educational Tour Gallery</h2>
+        </div>
+
+        <!-- View Switcher: Bento Grid & 3D Carousel -->
+        <div class="inline-flex p-1 rounded-full bg-[#111114] border border-white/10 self-start sm:self-auto">
+          <button type="button" id="toggle-stage-both" onclick="setGalleryView('both')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold btn-primary-accent">
+            3D + Bento Grid
+          </button>
+          <button type="button" id="toggle-stage-grid" onclick="setGalleryView('grid')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-white">
+            Bento Grid Only
+          </button>
+        </div>
+      </div>
+
+      <!-- Local Folder Auto-Matcher & Permanent HTML Export Bar -->
+      <div
+        id="folder-dropzone"
+        class="bento-card p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-dashed border-white/20"
+      >
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-accent-soft text-accent font-mono text-[10px] font-bold uppercase">Folder Sync</span>
+            <span id="photo-sync-status" class="font-mono text-xs text-zinc-200 font-semibold">Auto-linked to your 16 folder filenames</span>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Save this <code class="text-zinc-200">index.html</code> inside your photo folder to load them automatically, <strong class="text-zinc-200">or select/drop your photos here</strong> to preview and export a standalone HTML with all photos baked in.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <input
+            type="file"
+            id="local-folder-picker"
+            accept="image/*"
+            multiple
+            class="hidden"
+            onchange="handleLocalFolderFiles(event.target.files)"
+          />
+          <button
+            type="button"
+            onclick="document.getElementById('local-folder-picker').click()"
+            class="px-4 py-2 rounded-full btn-primary-accent text-xs font-semibold transition-all"
+          >
+            Select Folder Photos
+          </button>
+          <button
+            type="button"
+            id="export-standalone-btn"
+            onclick="exportStandaloneHtml()"
+            class="hidden px-4 py-2 rounded-full bg-lime-400 text-zinc-950 font-bold text-xs hover:brightness-105 transition-all"
+          >
+            Download Baked HTML
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Orbital Carousel -->
+      <div id="gallery-3d-panel" class="bento-card p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-zinc-400">
+          <span>3D ORBITAL VIEWER // CLICK SIDE FRAMES TO ROTATE OR CENTER TO EXPAND</span>
+          <span id="stage-counter" class="text-accent font-semibold">01 / 16</span>
+        </div>
+
+        <div class="carousel-3d-stage">
+          <div id="carousel-3d-ring" class="carousel-3d-ring"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10">
+          <div class="text-center sm:text-left">
+            <span id="stage-tag" class="font-mono text-[11px] text-accent uppercase">DAY 01 • FLIGHT LOGISTICS</span>
+            <h3 id="stage-title" class="font-bold text-white text-lg">Flight Pass // BERSABE/JEMFEL KURT</h3>
+            <p id="stage-loc" class="text-xs text-zinc-400">PAL Express Boarding Pass // DVO → CEB</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="stepCarousel(-1)" aria-label="Previous Slide" class="px-3.5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-mono text-white transition-all">
+              ← Prev
+            </button>
+            <button type="button" onclick="openPhotoModal(carouselIdx)" class="px-4 py-2 rounded-full btn-primary-accent text-xs">
+              Inspect Full Photo
+            </button>
+            <button type="button" onclick="stepCarousel(1)" aria-label="Next Slide" class="px-3.5 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-mono text-white transition-all">
+              Next →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filterable 12-Column Bento Photo Grid -->
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="setTourFilter('all', this)" class="tour-filter-pill px-3 py-1.5 rounded-full text-xs font-semibold btn-primary-accent">All [16]</button>
+            <button type="button" onclick="setTourFilter('transit', this)" class="tour-filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white">Transit [5]</button>
+            <button type="button" onclick="setTourFilter('heritage', this)" class="tour-filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white">Heritage [1]</button>
+            <button type="button" onclick="setTourFilter('themepark', this)" class="tour-filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white">Anjo &amp; Snow World [4]</button>
+            <button type="button" onclick="setTourFilter('squad', this)" class="tour-filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white">Night Ops [2]</button>
+            <button type="button" onclick="setTourFilter('docs', this)" class="tour-filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white">Notes &amp; Cert [4]</button>
+          </div>
+
+          <input
+            type="text"
+            id="tour-search-input"
+            placeholder="Search logs or locations..."
+            class="w-full sm:w-56 px-3.5 py-1.5 rounded-full bg-[#111114] border border-white/10 focus:border-amber-400 focus:outline-none text-xs text-white placeholder-zinc-500"
+          />
+        </div>
+
+        <!-- Explicit Bento Grid Container -->
+        <div id="gallery-grid" class="bento-grid"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 05. RECOGNITION & MILESTONES BENTO                                    -->
+    <!-- ===================================================================== -->
+    <section id="recognition" class="scroll-mt-24 space-y-6">
+      <div class="space-y-1.5">
+        <span class="font-mono text-xs text-accent uppercase tracking-wider">04 // Honors &amp; Milestones</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">Recognition &amp; Credentials</h2>
+      </div>
+
+      <div id="recognition-bento-grid" class="bento-grid"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 06. QUICK PING / CONTACT BENTO                                        -->
+    <!-- ===================================================================== -->
+    <section id="contact" class="scroll-mt-24">
+      <div class="bento-card p-6 sm:p-9 bento-grid items-center">
+        <div class="bento-span-5 space-y-4">
+          <span class="font-mono text-xs text-accent uppercase tracking-wider">05 // Connect</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white">Let's build something cool.</h2>
+          <p class="text-sm text-zinc-400 leading-relaxed">
+            Open for student collaborations, IT internships, and Android/Web project builds in Davao City or remote.
+          </p>
+
+          <div class="pt-2">
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-[#09090b] border border-white/10 text-xs font-mono">
+              <span class="text-zinc-300 truncate">jemfel.bersabe@hcdc.edu.ph</span>
+              <button type="button" onclick="copyEmail('jemfel.bersabe@hcdc.edu.ph', this)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-accent font-semibold shrink-0">
+                Copy
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="submitQuickPing(event)" class="bento-span-7 space-y-3 bg-[#09090b]/80 border border-white/10 rounded-2xl p-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" required placeholder="Your Name" class="w-full px-3.5 py-2.5 rounded-xl bg-[#111114] border border-white/10 focus:border-amber-400 focus:outline-none text-xs text-white placeholder-zinc-500" />
+            <input type="email" required placeholder="Your Email" class="w-full px-3.5 py-2.5 rounded-xl bg-[#111114] border border-white/10 focus:border-amber-400 focus:outline-none text-xs text-white placeholder-zinc-500" />
+          </div>
+          <textarea rows="3" required placeholder="Say hi or share a project idea..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#111114] border border-white/10 focus:border-amber-400 focus:outline-none text-xs text-white placeholder-zinc-500"></textarea>
+          <div class="flex items-center justify-between">
+            <span id="ping-feedback" class="hidden font-mono text-xs text-lime-400">✓ Message sent to Jemfel!</span>
+            <button type="submit" class="ml-auto px-5 py-2.5 rounded-full btn-primary-accent text-xs">
+              Send Message
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- FOOTER                                                                  -->
+  <!-- ======================================================================= -->
+  <footer class="border-t border-white/10 bg-[#09090b]/90 no-print">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+      <div class="flex items-center gap-2.5">
+        <span class="w-6 h-6 rounded-full btn-primary-accent flex items-center justify-center font-bold text-[10px]">JB</span>
+        <span>© 2026 Jemfel Kurt Rodriguez Bersabe. Talomo, Davao City, PH.</span>
+      </div>
+      <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="font-mono text-zinc-400 hover:text-white">
+        Back to top ↑
+      </button>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- PROJECT CASE STUDY MODAL                                                -->
+  <!-- ======================================================================= -->
+  <div id="case-study-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-lg flex items-center justify-center p-4">
+    <div class="bento-card max-w-xl w-full p-6 sm:p-8 space-y-5 relative max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-white/10">
+        <div>
+          <span id="cs-badge" class="font-mono text-[11px] text-accent uppercase">PROJECT DETAILS</span>
+          <h3 id="cs-title" class="text-xl sm:text-2xl font-bold text-white mt-1">Project Title</h3>
+        </div>
+        <button type="button" onclick="closeCaseStudy()" class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-mono text-zinc-300">
+          ✕
+        </button>
+      </div>
+
+      <p id="cs-summary" class="text-sm text-zinc-300 leading-relaxed"></p>
+
+      <div class="p-4 rounded-2xl bg-[#09090b] border border-white/10 space-y-1.5">
+        <div class="font-mono text-[10px] text-zinc-500 uppercase">System Flow</div>
+        <div id="cs-pipeline" class="font-mono text-xs text-accent leading-relaxed"></div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="font-mono text-[10px] text-zinc-500 uppercase">Key Highlights</div>
+        <ul id="cs-points" class="space-y-1.5 text-xs sm:text-sm text-zinc-200 list-disc list-inside"></ul>
+      </div>
+
+      <div id="cs-tags" class="flex flex-wrap gap-1.5 pt-3 border-t border-white/10"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- FULLSCREEN LIGHTBOX FOR TOUR PHOTOS                                     -->
+  <!-- ======================================================================= -->
+  <div id="photo-modal" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6">
+    <div class="max-w-4xl mx-auto w-full flex items-center justify-between pb-3 border-b border-white/10">
+      <span id="pm-counter" class="font-mono text-xs text-accent font-semibold">LOG_01 // 01 OF 16</span>
+      <button type="button" onclick="closePhotoModal()" class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-mono text-zinc-200">
+        Close [ESC] ✕
+      </button>
+    </div>
+
+    <div class="relative flex-1 flex items-center justify-center my-4 overflow-hidden">
+      <button type="button" onclick="navPhotoModal(-1)" aria-label="Previous Photo" class="absolute left-1 sm:left-4 z-20 px-3.5 py-2.5 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-white/10 text-white font-mono text-sm">
+        ←
+      </button>
+
+      <div id="pm-image-wrap" class="max-h-full max-w-4xl w-full flex items-center justify-center"></div>
+
+      <button type="button" onclick="navPhotoModal(1)" aria-label="Next Photo" class="absolute right-1 sm:right-4 z-20 px-3.5 py-2.5 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-white/10 text-white font-mono text-sm">
+        →
+      </button>
+    </div>
+
+    <div class="max-w-4xl mx-auto w-full bento-card p-4">
+      <div class="font-mono text-[11px] text-accent uppercase" id="pm-meta">DAY 01 • LOCATION</div>
+      <h4 id="pm-heading" class="font-bold text-white text-base sm:text-lg mt-0.5">Title</h4>
+      <p id="pm-caption" class="text-xs sm:text-sm text-zinc-300 mt-1">Caption</p>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC (3D MONOLITH, BENTO GALLERY, CAROUSEL, FOLDER BIND)   -->
+  <!-- ======================================================================= -->
+  <script>
+    // 1. DATA REPOSITORIES
+    const stackProficiency = [
+      { label: 'PHP 8 & MySQL Databases', pct: 88 },
+      { label: 'JavaScript, HTML5 & Tailwind CSS', pct: 90 },
+      { label: 'Android Studio (Java, Kotlin & Compose)', pct: 85 },
+      { label: 'Python Flask REST APIs', pct: 80 },
+      { label: 'XAMPP, Git & GitHub Workflow', pct: 86 },
+    ];
+
+    const engineeredProjects = [
+      {
+        id: 'paddle-point',
+        category: 'web',
+        span: 'bento-span-6',
+        badge: 'Web System • Capstone Build',
+        title: 'Paddle Point 9400 Booking & Admin Portal',
+        summary: 'Pickleball court scheduling system with slot conflict validation, admin approval dashboard, and automated EmailJS receipts.',
+        pipeline: 'Client Web UI (HTML/JS/Tailwind) → PHP 8 Reservation Logic → MySQL Database → Admin Portal',
+        points: [
+          'Prevents double-bookings across multiple courts and hourly time slots.',
+          'Includes an Admin Dashboard for verifying bookings and managing schedules.',
+          'Sends booking confirmation emails automatically via EmailJS.',
+        ],
+        tags: ['PHP 8', 'MySQL', 'JavaScript', 'Tailwind CSS', 'XAMPP', 'EmailJS'],
+      },
+      {
+        id: 'barkada-budget',
+        category: 'mobile',
+        span: 'bento-span-6',
+        badge: 'Android App • REST API',
+        title: 'BarkadaBudget Group Expense Tracker',
+        summary: 'Android app built for student groups and barkadas to split shared bills, record trip costs, and calculate who owes whom.',
+        pipeline: 'Android Client (Java/Kotlin) → JSON REST API → Python Flask → MySQL Ledger',
+        points: [
+          'Supports equal and custom itemized expense splitting for student outings.',
+          'Connected to a lightweight Python Flask API and MySQL database.',
+          'Displays clean per-person balance summaries.',
+        ],
+        tags: ['Android Studio', 'Java / Kotlin', 'Python Flask', 'REST API', 'MySQL'],
+      },
+      {
+        id: 'engkantopia',
+        category: 'mobile',
+        span: 'bento-span-6',
+        badge: 'Jetpack Compose • Mobile UI',
+        title: 'Engkantopia: Philippine Mythology Codex',
+        summary: 'Declarative Android app built with Kotlin and Jetpack Compose showcasing Philippine mythical creatures and folklore.',
+        pipeline: 'Jetpack Compose UI State → Folklore Dataset → Interactive Creature Cards & Search',
+        points: [
+          'Built with Kotlin and Jetpack Compose declarative UI components.',
+          'Features detailed entries for Tikbalang, Diwata, Manananggal, Duwende, Kapre, and Aswang.',
+          'Fast offline search and folklore filtering.',
+        ],
+        tags: ['Kotlin', 'Jetpack Compose', 'Android Studio', 'Material 3'],
+      },
+      {
+        id: 'warehouse-sys',
+        category: 'web',
+        span: 'bento-span-6',
+        badge: 'Academic System • Inventory',
+        title: 'Warehouse Inventory & Dispatch Prototype',
+        summary: 'PHP and MySQL warehouse tracking system for logging inbound stock levels, validating SKUs, and recording dispatches.',
+        pipeline: 'Clerk Interface → PHP Stock Validator → logistics_db (MySQL) → Dispatch Summary',
+        points: [
+          'Relational MySQL schema (logistics_db) tracking inbound and outbound items.',
+          'Low-stock status indicators and dispatch log history.',
+          'Role-based login for student lab demonstration.',
+        ],
+        tags: ['PHP', 'MySQL', 'CSS3', 'Apache', 'SQL'],
+      },
+    ];
+
+    // All 16 exact filenames from your folder + stylized HTML/CSS backdrop themes
+    const cebuTourPhotos = [
+      {
+        code: 'LOG_01',
+        category: 'transit',
+        span: 'bento-span-8',
+        tag: 'DAY 01 • FLIGHT LOGISTICS',
+        location: 'PAL Express Boarding Pass // DVO → CEB',
+        title: 'Flight Pass // BERSABE/JEMFEL KURT',
+        caption: 'PAL Express economy boarding pass for PR 2342 (DVO to CEB, Seat 11B) beside luggage on the terminal floor.',
+        file: '957155185_969560732757883_5243468483440312908_n.jpg',
+        altFile: '957155185_969560732757883_5243468483440312908_n_2.jpg',
+        gradient: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #0f172a 100%)',
+        badgeText: 'PR 2342 • DVO → CEB • SEAT 11B',
+      },
+      {
+        code: 'LOG_02',
+        category: 'transit',
+        span: 'bento-span-4',
+        tag: 'DAY 01 • TRANSIT & ARRIVAL',
+        location: 'Airport Departures Escalators',
+        title: 'Terminal Escalators // Departure Hall',
+        caption: 'Standing by the departures escalators and flight boards with carry-on luggage ready for our Cebu trip.',
+        file: '957154540_1517127753686298_6461104160750384926_n.jpg',
+        altFile: '957154540_1517127753686298_6461104160750384926_n_2.jpg',
+        gradient: 'linear-gradient(135deg, #14532d 0%, #1e293b 60%, #09090b 100%)',
+        badgeText: 'DEPARTURES • TERMINAL ESCALATORS',
+      },
+      {
+        code: 'LOG_03',
+        category: 'transit',
+        span: 'bento-span-4',
+        tag: 'DAY 01 • TRANSIT & ARRIVAL',
+        location: 'Terminal Boarding Gate Vista',
+        title: 'Tarmac Horizon // Dusk Departure Window',
+        caption: 'Looking out across the airfield tarmac at dusk beside the panoramic terminal glass with luggage ready.',
+        file: '957927431_1511998467560164_9008062411251812478_n_2.jpg',
+        altFile: '957927431_1511998467560164_9008062411251812478_n.jpg',
+        gradient: 'linear-gradient(135deg, #0f766e 0%, #0284c7 55%, #b45309 100%)',
+        badgeText: 'BOARDING GATE • DUSK TARMAC',
+      },
+      {
+        code: 'LOG_04',
+        category: 'transit',
+        span: 'bento-span-4',
+        tag: 'DAY 01 • ARRIVAL WALKWAY',
+        location: 'Mactan-Cebu Airport Corridor',
+        title: 'Arrival Corridor // Cebu Gateway',
+        caption: 'Touchdown in Cebu—walking down the Mactan-Cebu terminal corridor lined with Kawasan Falls and Sinulog Festival murals.',
+        file: '958773991_1820100762610215_8412955543075693841_n.jpg',
+        altFile: '958773991_1820100762610215_8412955543075693841_n_2.jpg',
+        gradient: 'linear-gradient(135deg, #7c2d12 0%, #b45309 50%, #18181b 100%)',
+        badgeText: 'MACTAN-CEBU • SINULOG MURALS',
+      },
+      {
+        code: 'LOG_05',
+        category: 'transit',
+        span: 'bento-span-4',
+        tag: 'DAY 01 • BASECAMP CHECK-IN',
+        location: 'Cebu Hotel Grand Atrium',
+        title: 'Basecamp Check-In // Sapphire Atrium',
+        caption: 'Checking into our Cebu hotel basecamp next to a towering blue-and-silver holiday centerpiece in the lobby.',
+        file: '952454990_1178870527842149_8984937374093540512_n_2.jpg',
+        altFile: '952454990_1178870527842149_8984937374093540512_n.jpg',
+        gradient: 'linear-gradient(135deg, #0369a1 0%, #1e3a8a 55%, #78350f 100%)',
+        badgeText: 'HOTEL ATRIUM • CHECK-IN',
+      },
+      {
+        code: 'LOG_06',
+        category: 'heritage',
+        span: 'bento-span-6',
+        tag: 'DAY 02 • HERITAGE WALK',
+        location: 'Basilica Minore del Santo Niño',
+        title: 'Heritage Walk // Coral-Stone Facade',
+        caption: "Exploring Cebu's historic ecclesiastical district along the iconic coral-stone walls of the Basilica Minore del Santo Niño.",
+        file: '957927952_1206499018725481_7253491694283823317_n_2.jpg',
+        altFile: '957927952_1206499018725481_7253491694283823317_n.jpg',
+        gradient: 'linear-gradient(135deg, #57534e 0%, #292524 55%, #713f12 100%)',
+        badgeText: 'BASILICA MINORE DEL SANTO NIÑO',
+      },
+      {
+        code: 'LOG_07',
+        category: 'themepark',
+        span: 'bento-span-6',
+        tag: 'DAY 02 • COHORT ASSEMBLY',
+        location: 'Anjo World Theme Park, Minglanilla',
+        title: 'Full Batch Assembly // Anjo World',
+        caption: 'Full BSIT tour delegation gathered at the Anjo World entrance beside our Metrocars tourist bus.',
+        file: '959108545_1655598665842295_8925837860753202025_n.jpg',
+        altFile: '959108545_1655598665842295_8925837860753202025_n_2.jpg',
+        gradient: 'linear-gradient(135deg, #0d9488 0%, #0284c7 55%, #1e293b 100%)',
+        badgeText: 'ANJO WORLD • BSIT BATCH PHOTO',
+      },
+      {
+        code: 'LOG_08',
+        category: 'themepark',
+        span: 'bento-span-4',
+        tag: 'DAY 02 • THEME PARK OPS',
+        location: 'Viking Coaster Plaza, Anjo World',
+        title: 'Squad Lineup // Viking Coaster',
+        caption: 'With the squad right under the steel loops of the Viking coaster, geared up with winter earmuffs.',
+        file: '958277344_1477154011261059_6948692103903428782_n_2.jpg',
+        altFile: '958277344_1477154011261059_6948692103903428782_n.jpg',
+        gradient: 'linear-gradient(135deg, #991b1b 0%, #1d4ed8 55%, #0f172a 100%)',
+        badgeText: 'VIKING COASTER • SQUAD LINEUP',
+      },
+      {
+        code: 'LOG_09',
+        category: 'themepark',
+        span: 'bento-span-4',
+        tag: 'DAY 02 • HIGH-G THRILL RIDE',
+        location: 'Sky Swing Attraction, Anjo World',
+        title: 'Mid-Air Launch // Twilight Swing',
+        caption: 'Captured mid-flight on the high-speed spinning swing ride against the twilight Cebu sky.',
+        file: '946848129_1789139525525133_4039969979789676332_n_2.jpg',
+        altFile: '946848129_1789139525525133_4039969979789676332_n.jpg',
+        gradient: 'linear-gradient(135deg, #1d4ed8 0%, #b45309 55%, #dc2626 100%)',
+        badgeText: 'SKY SWING • TWILIGHT FLIGHT',
+      },
+      {
+        code: 'LOG_10',
+        category: 'themepark',
+        span: 'bento-span-4',
+        tag: 'DAY 02 • SUB-ZERO ZONE',
+        location: 'Snow World Cebu',
+        title: 'Sub-Zero Squad // Snow World Cebu',
+        caption: 'Bundled up in thermal blue parkas, gloves, and earmuffs inside Snow World Cebu with the entire group.',
+        file: '957886812_1190027400048486_6411539102027782402_n_2.jpg',
+        altFile: '957886812_1190027400048486_6411539102027782402_n.jpg',
+        gradient: 'linear-gradient(135deg, #581c87 0%, #1d4ed8 55%, #0284c7 100%)',
+        badgeText: 'SNOW WORLD CEBU • SUB-ZERO',
+      },
+      {
+        code: 'LOG_11',
+        category: 'squad',
+        span: 'bento-span-6',
+        tag: 'DAY 02 • SUITE RECHARGE',
+        location: 'Hotel Executive Suite',
+        title: 'Evening Recharge // Suite Reset',
+        caption: 'Taking a breather back at the hotel suite after a full day of field tours and theme park rides.',
+        file: '957156511_1986866746053707_2855502336108774777_n_2.jpg',
+        altFile: '957156511_1986866746053707_2855502336108774777_n.jpg',
+        gradient: 'linear-gradient(135deg, #78350f 0%, #44403c 55%, #1c1917 100%)',
+        badgeText: 'HOTEL SUITE • EVENING RESET',
+      },
+      {
+        code: 'LOG_12',
+        category: 'squad',
+        span: 'bento-span-6',
+        tag: 'DAY 02 • NIGHT OPS',
+        location: 'Elevator Lift to Twilight Roofdeck',
+        title: 'Late-Night Crew // Twilight Roofdeck',
+        caption: 'Mirrored elevator selfie with the squad heading up to Twilight Roofdeck to wrap up the Cebu tour.',
+        file: '958280249_1171488911913390_3948680792546423830_n_2.jpg',
+        altFile: '958280249_1171488911913390_3948680792546423830_n.jpg',
+        gradient: 'linear-gradient(135deg, #3f3f46 0%, #18181b 55%, #7c2d12 100%)',
+        badgeText: 'TWILIGHT ROOFDECK • CREW LIFT',
+      },
+      {
+        code: 'LOG_13',
+        category: 'docs',
+        span: 'bento-span-6',
+        tag: 'CREDENTIAL • CERTIFICATE',
+        location: 'World of Adventures Travel and Tours',
+        title: 'Certificate of Completion // Cebu Tour 2026',
+        caption: 'Awarded to Jemfel Kurt Bersabe for completing the Cebu Educational Tour (Nov 25–27, 2026), covering Mata Technologies, Rivan IT Cebu, Pagasa Visayas Planetarium, Cubeworks, Sansan Global, and Mariosoft Solutions.',
+        file: '2e547acf-1fcd-4bff-b844-ef1e65635415.jpg',
+        altFile: '2e547acf-1fcd-4bff-b844-ef1e65635415_2.jpg',
+        gradient: 'linear-gradient(135deg, #1e3a8a 0%, #0f172a 55%, #b45309 100%)',
+        badgeText: 'CERTIFICATE • NOV 25–27, 2026',
+      },
+      {
+        code: 'LOG_14',
+        category: 'docs',
+        span: 'bento-span-6',
+        tag: 'FIELD NOTES • 11-26-26',
+        location: 'Cubeworks Technology Consulting & Solutions, Inc.',
+        title: 'Field Notes // Cubeworks (Industrial IoT)',
+        caption: 'Notes on Industrial IoT, bridging physical assets, founders Engr. Marlon T. Ceniza and Engr. Elmer N. Candole, document management (2015), water district SCADA (2017), manufacturing Andon boards (2019), and energy management (2024).',
+        file: '6e191259-0b6d-4cb3-a97a-775a37f554c4.jpg',
+        altFile: '6e191259-0b6d-4cb3-a97a-775a37f554c4_2.jpg',
+        gradient: 'linear-gradient(135deg, #334155 0%, #0f172a 55%, #0369a1 100%)',
+        badgeText: 'CUBEWORKS • INDUSTRIAL IOT',
+      },
+      {
+        code: 'LOG_15',
+        category: 'docs',
+        span: 'bento-span-6',
+        tag: 'FIELD NOTES • 11-25-26',
+        location: 'Mariosoft Solutions, Inc.',
+        title: 'Field Notes // Mariosoft Solutions (POS & Accounting)',
+        caption: 'Notes on simple, reliable, affordable accounting and POS systems across construction, lending, payroll, hotel/resort, and clinic industries using C#, PHP, MySQL, Laravel, and GitHub.',
+        file: '1e0d2f9b-d917-41ca-a470-ed15e87b4030.jpg',
+        altFile: '1e0d2f9b-d917-41ca-a470-ed15e87b4030_2.jpg',
+        gradient: 'linear-gradient(135deg, #1e293b 0%, #14532d 55%, #09090b 100%)',
+        badgeText: 'MARIOSOFT • POS & ACCOUNTING',
+      },
+      {
+        code: 'LOG_16',
+        category: 'docs',
+        span: 'bento-span-6',
+        tag: 'FIELD NOTES • COMPANY VISIT',
+        location: 'Mata Technologies, Inc.',
+        title: 'Field Notes // Mata Technologies (Web & 3D)',
+        caption: 'Notes on honesty/integrity, advanced web design, e-commerce (Shopify), 3D integration & simulation, and tourism-focused digital solutions.',
+        file: 'ed08a3c0-e91d-4881-9180-ddcc7ef961e6.jpg',
+        altFile: 'ed08a3c0-e91d-4881-9180-ddcc7ef961e6.jpg',
+        gradient: 'linear-gradient(135deg, #4c1d95 0%, #1e1b4b 55%, #09090b 100%)',
+        badgeText: 'MATA TECH • WEB & 3D',
+      },
+    ];
+
+    const milestonesData = [
+      {
+        span: 'bento-span-4',
+        tag: 'Competition • Oct 2026',
+        title: 'Cross Blazers Cup — Essay Writing',
+        org: 'Holy Cross of Davao College',
+        desc: 'Official student representative in the HCDC Intramurals Cross Blazers Cup essay writing competition.',
+      },
+      {
+        span: 'bento-span-4',
+        tag: 'Licensure • Jan 2026',
+        title: 'LTO Theoretical Exam Passer',
+        org: 'Land Transportation Office (PH)',
+        desc: 'Passed the official LTO Non-Professional Driver’s License theoretical examination.',
+      },
+      {
+        span: 'bento-span-4',
+        tag: 'Academic • 2025–2026',
+        title: 'BSIT Cohort & Field Immersion',
+        org: 'Holy Cross of Davao College',
+        desc: 'Completed Cebu educational tour field documentation and collaborative software capstone builds.',
+      },
+    ];
+
+    // 2. THEME PALETTE & 3D TILT
+    function setPalette(name) {
+      document.body.setAttribute('data-palette', name);
+      const colors = { amber: 0xf59e0b, lime: 0xa3e635, coral: 0xfb7185 };
+      if (window.monolithMat) {
+        window.monolithMat.color.setHex(colors[name] || 0xf59e0b);
+      }
+    }
+
+    function tiltCardMove(e, el) {
+      const rect = el.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -4.5;
+      const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 4.5;
+      el.style.transform = `perspective(900px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-2px)`;
+      const spot = el.querySelector('.spotlight-layer');
+      if (spot) {
+        spot.style.background = `radial-gradient(circle at ${(x / rect.width) * 100}% ${(y / rect.height) * 100}%, var(--spotlight), transparent 65%)`;
+      }
+    }
+
+    function tiltCardLeave(el) {
+      el.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+    }
+
+    // 3. INTERACTIVE THREE.JS 3D MONOLITH
+    function initMonolith3D() {
+      const canvas = document.getElementById('monolith-3d-canvas');
+      if (!canvas || !window.THREE) return;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+      camera.position.z = 5.4;
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        wireframe: true,
+        roughness: 0.25,
+        metalness: 0.85,
+      });
+      window.monolithMat = mat;
+
+      const innerMat = new THREE.MeshStandardMaterial({
+        color: 0x18181b,
+        roughness: 0.4,
+        metalness: 0.6,
+      });
+
+      const geometries = {
+        torus: new THREE.TorusKnotGeometry(1.15, 0.36, 110, 16),
+        icosa: new THREE.IcosahedronGeometry(1.6, 1),
+        octa: new THREE.OctahedronGeometry(1.65, 0),
+      };
+
+      const group = new THREE.Group();
+      let outerMesh = new THREE.Mesh(geometries.torus, mat);
+      let innerMesh = new THREE.Mesh(geometries.torus, innerMat);
+      innerMesh.scale.setScalar(0.95);
+      group.add(outerMesh, innerMesh);
+      scene.add(group);
+
+      const light1 = new THREE.PointLight(0xffffff, 1.3);
+      light1.position.set(5, 5, 5);
+      const light2 = new THREE.PointLight(0xa3e635, 0.85);
+      light2.position.set(-5, -4, 3);
+      scene.add(light1, light2, new THREE.AmbientLight(0xffffff, 0.35));
+
+      window.switchSculpture = (type) => {
+        const geo = geometries[type] || geometries.torus;
+        outerMesh.geometry = geo;
+        innerMesh.geometry = geo;
+        const labels = {
+          torus: 'FORM: KINETIC_TORUS',
+          icosa: 'FORM: GEODESIC_NODE',
+          octa: 'FORM: PRISM_MONOLITH',
+        };
+        document.getElementById('sculpture-label').textContent = labels[type] || labels.torus;
+
+        document.querySelectorAll('.mesh-btn').forEach((btn) => {
+          btn.className = 'mesh-btn py-2 px-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white transition-all';
+        });
+        const activeBtn = document.getElementById(`mesh-${type}`);
+        if (activeBtn) {
+          activeBtn.className = 'mesh-btn py-2 px-2 rounded-xl bg-accent-soft border border-accent text-accent font-semibold transition-all';
+        }
+      };
+
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => (isDragging = false));
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        group.rotation.y += (e.clientX - prevX) * 0.012;
+        group.rotation.x += (e.clientY - prevY) * 0.012;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      function resize() {
+        const w = canvas.parentElement.clientWidth;
+        const h = canvas.parentElement.clientHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (!isDragging) {
+          group.rotation.y += 0.0055;
+          group.rotation.x += 0.0022;
+        }
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    // 4. CV / RESUME & PROJECTS RENDERING
+    function setDocMode(mode) {
+      const resumePanel = document.getElementById('resumePanel');
+      const cvPanel = document.getElementById('cvPanel');
+      const btnResume = document.getElementById('btnResumeTab');
+      const btnCv = document.getElementById('btnCvTab');
+
+      if (mode === 'resume') {
+        resumePanel.classList.remove('hidden');
+        cvPanel.classList.add('hidden');
+        btnResume.className = 'px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider btn-primary-accent transition';
+        btnCv.className = 'px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-700 transition';
+      } else {
+        resumePanel.classList.add('hidden');
+        cvPanel.classList.remove('hidden');
+        btnCv.className = 'px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider btn-primary-accent transition';
+        btnResume.className = 'px-3.5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-700 transition';
+      }
+    }
+
+    function renderSkills() {
+      const container = document.getElementById('skills-list');
+      if (!container) return;
+      container.innerHTML = stackProficiency
+        .map(
+          (s) => `
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-medium">
+            <span class="text-zinc-200">${s.label}</span>
+            <span class="font-mono text-accent">${s.pct}%</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-zinc-900 overflow-hidden">
+            <div class="h-full rounded-full" style="width:${s.pct}%; background:var(--accent-main);"></div>
+          </div>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    let activeProjectCat = 'all';
+    function setProjectCategory(cat, btn) {
+      activeProjectCat = cat;
+      document.querySelectorAll('.proj-cat-btn').forEach((b) => {
+        b.className = 'proj-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white';
+      });
+      if (btn) btn.className = 'proj-cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold btn-primary-accent';
+      renderProjectsBento();
+    }
+
+    function renderProjectsBento() {
+      const grid = document.getElementById('projects-bento-grid');
+      if (!grid) return;
+      const filtered = activeProjectCat === 'all' ? engineeredProjects : engineeredProjects.filter((p) => p.category === activeProjectCat);
+
+      grid.innerHTML = filtered
+        .map(
+          (p) => `
+        <article
+          onmousemove="tiltCardMove(event, this)"
+          onmouseleave="tiltCardLeave(this)"
+          class="${p.span} tilt-surface bento-card p-6 sm:p-7 flex flex-col justify-between gap-5"
+        >
+          <div class="spotlight-layer"></div>
+          <div class="space-y-3 relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] text-accent">${p.badge}</span>
+              <button
+                type="button"
+                onclick="openCaseStudy('${p.id}')"
+                class="px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 font-mono text-[10px] text-zinc-200 transition-all"
+              >
+                Details ↗
+              </button>
+            </div>
+            <h3 class="text-lg sm:text-xl font-bold text-white leading-snug">${p.title}</h3>
+            <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">${p.summary}</p>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-3 border-t border-white/10 relative z-10">
+            ${p.tags.map((t) => `<span class="px-2.5 py-0.5 rounded-md bg-[#09090b] border border-white/10 font-mono text-[10px] text-zinc-300">${t}</span>`).join('')}
+          </div>
+        </article>
+      `
+        )
+        .join('');
+    }
+
+    function openCaseStudy(id) {
+      const p = engineeredProjects.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById('cs-badge').textContent = p.badge;
+      document.getElementById('cs-title').textContent = p.title;
+      document.getElementById('cs-summary').textContent = p.summary;
+      document.getElementById('cs-pipeline').textContent = p.pipeline;
+      document.getElementById('cs-points').innerHTML = p.points.map((pt) => `<li>${pt}</li>`).join('');
+      document.getElementById('cs-tags').innerHTML = p.tags
+        .map((t) => `<span class="px-2.5 py-1 rounded-lg bg-[#09090b] border border-white/10 font-mono text-xs text-zinc-300">${t}</span>`)
+        .join('');
+      document.getElementById('case-study-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCaseStudy() {
+      document.getElementById('case-study-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    // 5. CEBU GALLERY (3D CAROUSEL + WORKING BENTO GRID + LOCAL FOLDER SYNC)
+    let carouselIdx = 0;
+    let activeTourCat = 'all';
+    let tourSearchQuery = '';
+    let photoModalIdx = 0;
+
+    function handleTourImgError(img, idx) {
+      const photo = cebuTourPhotos[idx];
+      if (!photo) return;
+      // Try alternate filename (_2 vs non-_2) first
+      if (!img.dataset.triedAlt && photo.altFile && photo.altFile !== photo.file) {
+        img.dataset.triedAlt = 'true';
+        img.src = photo.altFile;
+        return;
+      }
+      // Hide broken <img> cleanly so the stylized HTML/CSS scene card shows through without broken icon
+      img.style.display = 'none';
+    }
+
+    function render3DCarousel() {
+      const ring = document.getElementById('carousel-3d-ring');
+      if (!ring) return;
+      const total = cebuTourPhotos.length;
+      const stepDeg = 360 / total;
+      const radius = window.innerWidth < 640 ? 290 : 410;
+
+      ring.style.transform = `rotateY(${-carouselIdx * stepDeg}deg)`;
+
+      ring.innerHTML = cebuTourPhotos
+        .map((p, idx) => {
+          const angle = idx * stepDeg;
+          const isCenter = idx === carouselIdx;
+          return `
+          <div
+            onclick="${isCenter ? `openPhotoModal(${idx})` : `jumpCarousel(${idx})`}"
+            style="
+              transform: rotateY(${angle}deg) translateZ(${radius}px);
+              opacity: ${isCenter ? '1' : '0.45'};
+              border-color: ${isCenter ? 'var(--accent-main)' : 'rgba(255,255,255,0.14)'};
+              box-shadow: ${isCenter ? '0 20px 50px rgba(0,0,0,0.85)' : 'none'};
+            "
+            class="carousel-3d-item"
+          >
+            <div class="photo-frame">
+              <div class="photo-backdrop" style="background: ${p.gradient};">
+                <div class="flex items-center justify-between font-mono text-[10px] text-white/80">
+                  <span>${p.code}</span>
+                  <span>CEBU TOUR</span>
+                </div>
+                <div class="space-y-1">
+                  <div class="font-mono text-[9px] uppercase tracking-wider text-amber-300">${p.badgeText}</div>
+                  <div class="font-bold text-xs text-white leading-snug">${p.title}</div>
+                </div>
+              </div>
+              <img
+                src="${p.file}"
+                alt="${p.title}"
+                onerror="handleTourImgError(this, ${idx})"
+                class="photo-real-img"
+              />
+              <div class="absolute inset-x-0 bottom-0 z-10 p-3 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none">
+                <span class="font-mono text-[10px] text-accent block">${p.code}</span>
+                <p class="font-semibold text-white text-xs truncate">${p.title}</p>
+              </div>
+            </div>
+          </div>
+        `;
+        })
+        .join('');
+
+      const active = cebuTourPhotos[carouselIdx];
+      document.getElementById('stage-counter').textContent = `${String(carouselIdx + 1).padStart(2, '0')} / ${total}`;
+      document.getElementById('stage-tag').textContent = active.tag;
+      document.getElementById('stage-title').textContent = active.title;
+      document.getElementById('stage-loc').textContent = active.location;
+    }
+
+    function stepCarousel(dir) {
+      carouselIdx = (carouselIdx + dir + cebuTourPhotos.length) % cebuTourPhotos.length;
+      render3DCarousel();
+    }
+
+    function jumpCarousel(idx) {
+      carouselIdx = idx;
+      render3DCarousel();
+    }
+
+    function setGalleryView(view) {
+      const panel3d = document.getElementById('gallery-3d-panel');
+      const btnBoth = document.getElementById('toggle-stage-both');
+      const btnGrid = document.getElementById('toggle-stage-grid');
+
+      if (view === 'both') {
+        panel3d.classList.remove('hidden');
+        btnBoth.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold btn-primary-accent';
+        btnGrid.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-white';
+      } else {
+        panel3d.classList.add('hidden');
+        btnGrid.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold btn-primary-accent';
+        btnBoth.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-white';
+      }
+    }
+
+    function setTourFilter(cat, btn) {
+      activeTourCat = cat;
+      document.querySelectorAll('.tour-filter-pill').forEach((b) => {
+        b.className = 'tour-filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-[#111114] border border-white/10 text-zinc-400 hover:text-white';
+      });
+      if (btn) btn.className = 'tour-filter-pill px-3 py-1.5 rounded-full text-xs font-semibold btn-primary-accent';
+      renderTourBentoCards();
+    }
+
+    function renderTourBentoCards() {
+      const grid = document.getElementById('gallery-grid');
+      if (!grid) return;
+
+      const q = tourSearchQuery.trim().toLowerCase();
+      const filtered = cebuTourPhotos.filter((p) => {
+        const matchCat = activeTourCat === 'all' || p.category === activeTourCat;
+        const matchText =
+          !q ||
+          p.title.toLowerCase().includes(q) ||
+          p.location.toLowerCase().includes(q) ||
+          p.caption.toLowerCase().includes(q) ||
+          p.code.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="bento-span-12 bento-card p-10 text-center font-mono text-xs text-zinc-500">No Cebu tour logs match "${tourSearchQuery}".</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((p) => {
+          const origIdx = cebuTourPhotos.findIndex((item) => item.code === p.code);
+          const spanClass = activeTourCat === 'all' && !q ? p.span : 'bento-span-4';
+          return `
+          <article
+            onclick="openPhotoModal(${origIdx})"
+            onmousemove="tiltCardMove(event, this)"
+            onmouseleave="tiltCardLeave(this)"
+            class="${spanClass} tilt-surface bento-card cursor-pointer flex flex-col justify-between group"
+          >
+            <div class="spotlight-layer"></div>
+
+            <!-- Visual Frame (Stylized Backdrop + Real Photo Overlay) -->
+            <div class="photo-frame h-60 sm:h-64 border-b border-white/10">
+              <div class="photo-backdrop" style="background: ${p.gradient};">
+                <div class="flex items-center justify-between font-mono text-[10px] text-white/85">
+                  <span class="px-2 py-0.5 rounded bg-black/40 border border-white/15">${p.code}</span>
+                  <span>CEBU TOUR ARCHIVE</span>
+                </div>
+                <div class="space-y-1">
+                  <div class="font-mono text-[10px] uppercase tracking-wider text-amber-300">${p.badgeText}</div>
+                  <div class="text-sm font-bold text-white/95">${p.location}</div>
+                </div>
+              </div>
+
+              <img
+                src="${p.file}"
+                alt="${p.title}"
+                loading="lazy"
+                onerror="handleTourImgError(this, ${origIdx})"
+                class="photo-real-img"
+              />
+
+              <span class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md border border-white/15 font-mono text-[10px] text-accent font-semibold">
+                ${p.code}
+              </span>
+              <span class="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md border border-white/15 font-mono text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                Expand ↗
+              </span>
+            </div>
+
+            <!-- Card Metadata -->
+            <div class="p-5 space-y-1.5 relative z-10">
+              <div class="font-mono text-[10px] text-accent uppercase">${p.tag}</div>
+              <h3 class="font-bold text-white text-base leading-snug">${p.title}</h3>
+              <p class="text-xs text-zinc-400 leading-relaxed line-clamp-2">${p.caption}</p>
+            </div>
+          </article>
+        `;
+        })
+        .join('');
+    }
+
+    // Bind local files from user's folder (via file picker or drag-and-drop)
+    function handleLocalFolderFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      let matchedCount = 0;
+      const unmatchedSlots = [];
+
+      // First pass: match exact or _2 / non-_2 filenames
+      files.forEach((f) => {
+        const base = f.name.replace(/_2(\.[^.]+)$/, '$1');
+        const slot = cebuTourPhotos.find(
+          (p) =>
+            !p.isUserLoaded &&
+            (p.file === f.name ||
+              p.altFile === f.name ||
+              p.file.replace(/_2(\.[^.]+)$/, '$1') === base)
+        );
+        if (slot) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            slot.file = ev.target.result;
+            slot.isUserLoaded = true;
+            render3DCarousel();
+            renderTourBentoCards();
+          };
+          reader.readAsDataURL(f);
+          matchedCount++;
+        } else {
+          unmatchedSlots.push(f);
+        }
+      });
+
+      // Second pass: if user selected any extra images with renamed filenames, fill remaining slots
+      unmatchedSlots.forEach((f) => {
+        const emptySlot = cebuTourPhotos.find((p) => !p.isUserLoaded);
+        if (emptySlot) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            emptySlot.file = ev.target.result;
+            emptySlot.isUserLoaded = true;
+            render3DCarousel();
+            renderTourBentoCards();
+          };
+          reader.readAsDataURL(f);
+          matchedCount++;
+        }
+      });
+
+      const statusEl = document.getElementById('photo-sync-status');
+      const exportBtn = document.getElementById('export-standalone-btn');
+      if (statusEl) {
+        statusEl.textContent = `✓ Loaded ${matchedCount} photo${matchedCount === 1 ? '' : 's'} into Cebu Gallery!`;
+        statusEl.classList.add('text-lime-400');
+      }
+      if (exportBtn && matchedCount > 0) {
+        exportBtn.classList.remove('hidden');
+      }
+    }
+
+    // Export standalone HTML file with all loaded photos permanently baked in
+    function exportStandaloneHtml() {
+      const clone = document.documentElement.cloneNode(true);
+      const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'jemfel-cebu-portfolio.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Drag-and-drop support on the Folder Sync bar
+    const dropzone = document.getElementById('folder-dropzone');
+    if (dropzone) {
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('dropzone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('dropzone-active');
+        });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleLocalFolderFiles(e.dataTransfer.files);
+        }
+      });
+    }
+
+    // Fullscreen Lightbox
+    function openPhotoModal(idx) {
+      photoModalIdx = idx;
+      updatePhotoModal();
+      document.getElementById('photo-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photo-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function updatePhotoModal() {
+      const p = cebuTourPhotos[photoModalIdx];
+      document.getElementById('pm-image-wrap').innerHTML = `
+        <div class="relative w-full max-w-3xl h-[62vh] rounded-2xl overflow-hidden border border-white/15 shadow-2xl flex items-center justify-center" style="background: ${p.gradient};">
+          <div class="text-center p-6 space-y-2">
+            <div class="font-mono text-xs text-amber-300">${p.code} • ${p.badgeText}</div>
+            <div class="text-xl font-bold text-white">${p.title}</div>
+            <div class="text-xs text-zinc-200">${p.location}</div>
+          </div>
+          <img
+            src="${p.file}"
+            alt="${p.title}"
+            onerror="handleTourImgError(this, ${photoModalIdx})"
+            class="absolute inset-0 w-full h-full object-contain bg-black/90 z-10"
+          />
+        </div>
+      `;
+      document.getElementById('pm-counter').textContent = `${p.code} // ${String(photoModalIdx + 1).padStart(2, '0')} OF ${cebuTourPhotos.length}`;
+      document.getElementById('pm-meta').textContent = `${p.tag} • ${p.location}`;
+      document.getElementById('pm-heading').textContent = p.title;
+      document.getElementById('pm-caption').textContent = p.caption;
+    }
+
+    function navPhotoModal(dir) {
+      photoModalIdx = (photoModalIdx + dir + cebuTourPhotos.length) % cebuTourPhotos.length;
+      updatePhotoModal();
+    }
+
+    // 6. RECOGNITION BENTO
+    function renderRecognitionBento() {
+      const grid = document.getElementById('recognition-bento-grid');
+      if (!grid) return;
+      grid.innerHTML = milestonesData
+        .map(
+          (m) => `
+        <div
+          onmousemove="tiltCardMove(event, this)"
+          onmouseleave="tiltCardLeave(this)"
+          class="${m.span} tilt-surface bento-card p-6 space-y-3"
+        >
+          <div class="spotlight-layer"></div>
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] text-accent px-2.5 py-1 rounded-full bg-accent-soft border border-accent/30">
+              ${m.tag}
+            </span>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base leading-snug">${m.title}</h3>
+            <p class="font-mono text-[11px] text-zinc-400 mt-0.5">${m.org}</p>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">${m.desc}</p>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    // 7. UTILITIES & BOOTSTRAP
+    function copyEmail(email, btn) {
+      const el = document.createElement('textarea');
+      el.value = email;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => (btn.textContent = old), 1600);
+    }
+
+    function submitQuickPing(e) {
+      e.preventDefault();
+      const fb = document.getElementById('ping-feedback');
+      fb.classList.remove('hidden');
+      e.target.reset();
+      setTimeout(() => fb.classList.add('hidden'), 4000);
+    }
+
+    function updateDavaoClock() {
+      const now = new Date();
+      const el = document.getElementById('ph-clock');
+      if (el) el.textContent = `DAVAO // ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} PHT`;
+    }
+
+    document.getElementById('tour-search-input').addEventListener('input', (e) => {
+      tourSearchQuery = e.target.value;
+      renderTourBentoCards();
+    });
+
+    document.getElementById('mobile-menu-toggle').addEventListener('click', () => {
+      document.getElementById('mobile-nav-drawer').classList.toggle('hidden');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const pm = document.getElementById('photo-modal');
+      const cs = document.getElementById('case-study-modal');
+      if (!pm.classList.contains('hidden')) {
+        if (e.key === 'Escape') closePhotoModal();
+        if (e.key === 'ArrowRight') navPhotoModal(1);
+        if (e.key === 'ArrowLeft') navPhotoModal(-1);
+      } else if (!cs.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeCaseStudy();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMonolith3D();
+      updateDavaoClock();
+      setInterval(updateDavaoClock, 15000);
+
+      renderSkills();
+      renderProjectsBento();
+      render3DCarousel();
+      renderTourBentoCards();
+      renderRecognitionBento();
+    });
+  </script>
+</body>
+</html>
